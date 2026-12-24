@@ -3,47 +3,1522 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f8fafc" />
+  <meta name="description" content="LedgerSnap — Amazon Invoice Downloader & Tax Exporter. Bulk download clean, CPA-ready A4 PDF invoices (ZIP) and export tax-ready order history spreadsheets (CSV/Excel). 100% local and private." />
   <title>LedgerSnap — Amazon Invoice Downloader & Tax Exporter</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.65; color: #1e293b; max-width: 780px; margin: 40px auto; padding: 0 24px; background: #f8fafc; }
-    .card { background: #ffffff; padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); border: 1px solid #e2e8f0; }
-    h1 { font-size: 28px; color: #0f172a; margin-bottom: 8px; }
-    .badge { display: inline-block; background: #eef2ff; color: #4f46e5; font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 999px; margin-bottom: 20px; }
-    h2 { font-size: 19px; color: #0f172a; margin-top: 28px; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px; }
-    p, li { color: #475569; font-size: 15px; }
-    ul { padding-left: 20px; }
-    .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 13px; color: #94a3b8; }
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --ink: #0f172a;
+      --ink-soft: #334155;
+      --muted: #64748b;
+      --faint: #94a3b8;
+      --line: #e2e8f0;
+      --line-soft: #f1f5f9;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-line: #bfdbfe;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --success-line: #a7f3d0;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 30px -18px rgba(15, 23, 42, 0.18);
+      --shadow-hover: 0 2px 4px rgba(15, 23, 42, 0.04), 0 22px 45px -22px rgba(37, 99, 235, 0.28);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --container: 1120px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      overflow-x: clip;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(60% 38% at 50% 0%, rgba(37, 99, 235, 0.10) 0%, rgba(37, 99, 235, 0) 70%),
+        radial-gradient(42% 30% at 100% 10%, rgba(14, 165, 233, 0.07) 0%, rgba(14, 165, 233, 0) 70%);
+      background-repeat: no-repeat;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    img,
+    svg {
+      display: block;
+      max-width: 100%;
+    }
+
+    a {
+      color: var(--primary);
+      text-decoration: none;
+      transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+
+    a:hover {
+      color: var(--primary-dark);
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 3px solid rgba(37, 99, 235, 0.4);
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+
+    h1,
+    h2,
+    h3,
+    p,
+    ul {
+      margin-top: 0;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* --------------------------------------------------------------------- */
+    /* Navigation                                                             */
+    /* --------------------------------------------------------------------- */
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.82);
+      background: rgba(248, 250, 252, 0.88);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 68px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex: none;
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 750;
+      letter-spacing: -0.025em;
+    }
+
+    .brand:hover {
+      color: var(--ink);
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 55%, #1d4ed8 100%);
+      color: #ffffff;
+      box-shadow: 0 8px 16px -8px rgba(37, 99, 235, 0.75);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .nav-links a {
+      position: relative;
+      padding: 8px 0;
+      color: var(--ink-soft);
+      font-size: 14px;
+      font-weight: 550;
+      white-space: nowrap;
+    }
+
+    .nav-links a:hover {
+      color: var(--primary);
+    }
+
+    /* --------------------------------------------------------------------- */
+    /* Buttons                                                                */
+    /* --------------------------------------------------------------------- */
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 0 20px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 650;
+      line-height: 1.2;
+      letter-spacing: -0.005em;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .btn svg {
+      flex: none;
+    }
+
+    .btn-primary {
+      color: #ffffff;
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      border-color: #1d4ed8;
+      box-shadow: 0 1px 2px rgba(30, 58, 138, 0.2), 0 12px 22px -12px rgba(37, 99, 235, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-primary:hover {
+      color: #ffffff;
+      background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 1px 2px rgba(30, 58, 138, 0.2), 0 16px 26px -12px rgba(37, 99, 235, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    .btn-secondary {
+      color: var(--ink-soft);
+      background: var(--surface);
+      border-color: var(--line);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .btn-secondary:hover {
+      color: var(--ink);
+      background: #ffffff;
+      border-color: #cbd5e1;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px -4px rgba(15, 23, 42, 0.12);
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    /* --------------------------------------------------------------------- */
+    /* Hero                                                                   */
+    /* --------------------------------------------------------------------- */
+
+    .hero {
+      padding: 72px 0 56px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+      align-items: center;
+      gap: 52px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 20px;
+      padding: 7px 12px;
+      border: 1px solid var(--primary-line);
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: 0.02em;
+    }
+
+    .eyebrow svg {
+      flex: none;
+    }
+
+    .hero h1 {
+      margin-bottom: 18px;
+      color: var(--ink);
+      font-size: clamp(34px, 4.4vw, 52px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.04em;
+    }
+
+    .hero h1 .accent {
+      color: var(--primary);
+    }
+
+    .hero-lead {
+      max-width: 610px;
+      margin-bottom: 30px;
+      color: var(--ink-soft);
+      font-size: clamp(16px, 1.65vw, 18px);
+      line-height: 1.7;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .hero-trust {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 18px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 550;
+    }
+
+    .hero-trust li {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hero-trust svg {
+      flex: none;
+      color: var(--success);
+    }
+
+    /* Decorative product preview */
+    .hero-visual {
+      position: relative;
+      min-width: 0;
+    }
+
+    .hero-visual::before {
+      content: "";
+      position: absolute;
+      inset: 12% 0 -9% 8%;
+      z-index: -1;
+      border-radius: 36px;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(14, 165, 233, 0.08));
+      filter: blur(22px);
+    }
+
+    .preview-shell {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 30px 65px -32px rgba(15, 23, 42, 0.36);
+      transform: rotate(0.6deg);
+    }
+
+    .preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line-soft);
+      background: #fbfdff;
+    }
+
+    .preview-dots {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .preview-dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #cbd5e1;
+    }
+
+    .preview-dots span:first-child {
+      background: #fca5a5;
+    }
+
+    .preview-dots span:nth-child(2) {
+      background: #fcd34d;
+    }
+
+    .preview-dots span:nth-child(3) {
+      background: #86efac;
+    }
+
+    .preview-title {
+      color: var(--faint);
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .preview-body {
+      padding: 18px;
+    }
+
+    .preview-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--success-line);
+      border-radius: 13px;
+      background: var(--success-soft);
+    }
+
+    .preview-status-copy {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .preview-check {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #d1fae5;
+      color: var(--success);
+    }
+
+    .preview-status strong {
+      display: block;
+      color: #065f46;
+      font-size: 13.5px;
+      font-weight: 750;
+      line-height: 1.3;
+    }
+
+    .preview-status small {
+      display: block;
+      color: #047857;
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+
+    .preview-pill {
+      flex: none;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #047857;
+      font-size: 10.5px;
+      font-weight: 750;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      box-shadow: 0 1px 2px rgba(5, 150, 105, 0.12);
+    }
+
+    .preview-files {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .preview-file {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #ffffff;
+    }
+
+    .preview-file-icon {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .preview-file-icon.is-csv {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .preview-file-copy {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .preview-file-copy strong {
+      display: block;
+      overflow: hidden;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 650;
+      line-height: 1.35;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .preview-file-copy small {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .preview-ready {
+      flex: none;
+      color: var(--success);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .preview-table {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #ffffff;
+    }
+
+    .preview-table-head,
+    .preview-table-row {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr) 72px;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 11px;
+      font-size: 11.5px;
+    }
+
+    .preview-table-head {
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .preview-table-row {
+      border-top: 1px solid var(--line-soft);
+      color: var(--ink-soft);
+    }
+
+    .preview-table-row span:nth-child(2) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .preview-table-row span:last-child {
+      color: var(--ink);
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .preview-table-row .is-muted {
+      color: #94a3b8;
+      text-decoration: line-through;
+    }
+
+    /* --------------------------------------------------------------------- */
+    /* Sections                                                               */
+    /* --------------------------------------------------------------------- */
+
+    .section {
+      padding: 68px 0;
+    }
+
+    .section-soft {
+      border-top: 1px solid rgba(226, 232, 240, 0.7);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.7);
+      background: rgba(255, 255, 255, 0.48);
+    }
+
+    .section-head {
+      max-width: 690px;
+      margin: 0 auto 42px;
+      text-align: center;
+    }
+
+    .section-eyebrow {
+      margin-bottom: 12px;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .section-head h2 {
+      margin-bottom: 12px;
+      color: var(--ink);
+      font-size: clamp(27px, 3.2vw, 37px);
+      font-weight: 780;
+      line-height: 1.18;
+      letter-spacing: -0.03em;
+    }
+
+    .section-head p {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 15.5px;
+      line-height: 1.7;
+    }
+
+    /* --------------------------------------------------------------------- */
+    /* Features                                                               */
+    /* --------------------------------------------------------------------- */
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .feature-card {
+      display: flex;
+      flex-direction: column;
+      padding: 28px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--primary-line);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .feature-icon {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      margin-bottom: 20px;
+      border: 1px solid var(--primary-line);
+      border-radius: 13px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .feature-card h3 {
+      margin-bottom: 10px;
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 720;
+      line-height: 1.32;
+      letter-spacing: -0.015em;
+    }
+
+    .feature-card p {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 14.5px;
+      line-height: 1.7;
+    }
+
+    /* --------------------------------------------------------------------- */
+    /* Pricing                                                                */
+    /* --------------------------------------------------------------------- */
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: stretch;
+      gap: 22px;
+    }
+
+    .pricing-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 30px 26px 26px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .pricing-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .pricing-card.is-featured {
+      border: 2px solid var(--primary);
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 26px 55px -26px rgba(37, 99, 235, 0.42);
+    }
+
+    .pricing-card.is-featured:hover {
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 30px 60px -26px rgba(37, 99, 235, 0.52);
+    }
+
+    .plan-badge {
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 13px;
+      border: 2px solid var(--surface);
+      border-radius: 999px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 750;
+      line-height: 1.2;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.7);
+    }
+
+    .plan-name {
+      margin-bottom: 12px;
+      color: var(--ink);
+      font-size: 17px;
+      font-weight: 720;
+      letter-spacing: -0.01em;
+    }
+
+    .plan-price {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 12px;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .plan-price strong {
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+    }
+
+    .plan-price span {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 550;
+    }
+
+    .plan-desc {
+      min-height: 72px;
+      margin-bottom: 20px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .plan-features {
+      display: grid;
+      gap: 10px;
+      margin: 0 0 26px;
+      padding: 20px 0 0;
+      border-top: 1px solid var(--line-soft);
+      list-style: none;
+      flex: 1;
+      align-content: start;
+    }
+
+    .plan-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+
+    .check-mark {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 18px;
+      height: 18px;
+      margin-top: 1px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .is-featured .check-mark {
+      background: #dbeafe;
+      color: var(--primary-dark);
+    }
+
+    .pricing-note {
+      margin: 26px 0 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+
+    /* --------------------------------------------------------------------- */
+    /* Legal & Policies                                                       */
+    /* --------------------------------------------------------------------- */
+
+    .legal-section {
+      padding: 68px 0 76px;
+    }
+
+    .legal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+      margin-bottom: 22px;
+    }
+
+    .legal-card {
+      padding: 30px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      scroll-margin-top: 96px;
+    }
+
+    .legal-kicker {
+      margin-bottom: 8px;
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+
+    .legal-card h2 {
+      margin-bottom: 14px;
+      color: var(--ink);
+      font-size: 23px;
+      font-weight: 750;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .legal-card h3 {
+      margin: 24px 0 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line-soft);
+      color: var(--ink);
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      letter-spacing: -0.005em;
+    }
+
+    .legal-card h3:first-of-type {
+      margin-top: 18px;
+    }
+
+    .legal-card p {
+      margin-bottom: 12px;
+      color: #475569;
+      font-size: 14.5px;
+      line-height: 1.72;
+    }
+
+    .legal-card p:last-child,
+    .legal-card ul:last-child {
+      margin-bottom: 0;
+    }
+
+    .legal-card ul {
+      margin-bottom: 14px;
+      padding-left: 20px;
+      color: #475569;
+      font-size: 14.5px;
+      line-height: 1.72;
+    }
+
+    .legal-card li + li {
+      margin-top: 7px;
+    }
+
+    .legal-card strong {
+      color: var(--ink-soft);
+      font-weight: 650;
+    }
+
+    .legal-card a {
+      overflow-wrap: anywhere;
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-color: rgba(37, 99, 235, 0.35);
+      text-underline-offset: 2px;
+    }
+
+    .refund-highlight {
+      margin: 16px 0;
+      padding: 16px 18px;
+      border: 1px solid var(--primary-line);
+      border-left: 4px solid var(--primary);
+      border-radius: 10px;
+      background: var(--primary-soft);
+      color: var(--ink-soft);
+      font-size: 14.5px;
+      line-height: 1.7;
+    }
+
+    .refund-highlight strong {
+      color: var(--ink);
+    }
+
+    .privacy-card {
+      padding: 34px;
+    }
+
+    .privacy-effective {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .privacy-card h2 {
+      margin-bottom: 18px;
+    }
+
+    /* --------------------------------------------------------------------- */
+    /* Footer                                                                 */
+    /* --------------------------------------------------------------------- */
+
+    .site-footer {
+      border-top: 1px solid var(--line);
+      background: #0f172a;
+      color: #cbd5e1;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-top: 34px;
+      padding-bottom: 34px;
+    }
+
+    .footer-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 720;
+      letter-spacing: -0.015em;
+    }
+
+    .footer-brand .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      box-shadow: none;
+    }
+
+    .footer-disclaimer {
+      max-width: 840px;
+      margin: 0;
+      color: #94a3b8;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .footer-contact {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 550;
+    }
+
+    .footer-contact a {
+      color: #93c5fd;
+      text-decoration: underline;
+      text-decoration-color: rgba(147, 197, 253, 0.35);
+      text-underline-offset: 3px;
+    }
+
+    .footer-contact a:hover {
+      color: #bfdbfe;
+    }
+
+    /* --------------------------------------------------------------------- */
+    /* Responsive                                                             */
+    /* --------------------------------------------------------------------- */
+
+    @media (max-width: 980px) {
+      .hero {
+        padding: 56px 0 44px;
+      }
+
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 42px;
+      }
+
+      .hero-copy {
+        max-width: 720px;
+        margin: 0 auto;
+        text-align: center;
+      }
+
+      .hero-lead {
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      .cta-row,
+      .hero-trust {
+        justify-content: center;
+      }
+
+      .hero-visual {
+        width: 100%;
+        max-width: 540px;
+        margin: 0 auto;
+      }
+
+      .features-grid,
+      .pricing-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .feature-card:last-child,
+      .pricing-card:last-child {
+        grid-column: 1 / -1;
+      }
+
+      .pricing-card:last-child {
+        max-width: 520px;
+        width: 100%;
+        margin: 0 auto;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .legal-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .nav-inner {
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-top: 12px;
+        padding-bottom: 10px;
+      }
+
+      .brand-mark {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+      }
+
+      .brand {
+        font-size: 17px;
+      }
+
+      .nav-links {
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(226, 232, 240, 0.8);
+      }
+
+      .nav-links a {
+        padding: 4px 0;
+        font-size: 12.5px;
+      }
+
+      .section,
+      .legal-section {
+        padding: 52px 0;
+      }
+
+      .section-head {
+        margin-bottom: 32px;
+      }
+
+      .features-grid,
+      .pricing-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .feature-card,
+      .pricing-card,
+      .legal-card {
+        padding: 24px;
+      }
+
+      .pricing-card:last-child {
+        max-width: none;
+      }
+
+      .plan-desc {
+        min-height: 0;
+      }
+
+      .privacy-card {
+        padding: 24px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .container {
+        padding: 0 18px;
+      }
+
+      .hero {
+        padding: 42px 0 36px;
+      }
+
+      .hero h1 {
+        font-size: 34px;
+      }
+
+      .eyebrow {
+        font-size: 11.5px;
+        padding: 7px 10px;
+      }
+
+      .btn {
+        width: 100%;
+        min-height: 48px;
+      }
+
+      .cta-row {
+        align-items: stretch;
+      }
+
+      .hero-trust {
+        gap: 8px 12px;
+      }
+
+      .preview-body {
+        padding: 14px;
+      }
+
+      .preview-table-head,
+      .preview-table-row {
+        grid-template-columns: 68px minmax(0, 1fr) 64px;
+        padding: 8px 9px;
+      }
+
+      .preview-pill {
+        display: none;
+      }
+
+      .legal-card,
+      .privacy-card {
+        padding: 22px 18px;
+      }
+
+      .footer-inner {
+        padding-top: 28px;
+        padding-bottom: 28px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="badge">Chrome Extension · 100% Local & Private</div>
-    <h1>LedgerSnap — Amazon Invoice Downloader & Tax Exporter</h1>
-    <p>Bulk download clean, CPA-ready official PDF invoices (ZIP) and export tax-ready order history spreadsheets (CSV/Excel) for bookkeeping, QuickBooks, and tax preparation.</p>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="LedgerSnap home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true">
+            <path d="M7 4.5h10a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 18V6A1.5 1.5 0 0 1 7 4.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M9 8.2h6M9 12h6M9 15.8h3.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span>LedgerSnap</span>
+      </a>
 
-    <h2 id="privacy">Privacy Policy</h2>
-    <p><strong>Effective Date:</strong> December 21, 2026</p>
-
-    <h2>1. Local-First Data Processing (Zero Data Collection)</h2>
-    <p>LedgerSnap operates 100% locally within your Chrome browser. When you export order history or generate PDF invoices, all web page parsing, CSV formatting, PDF rendering, and ZIP archiving occur exclusively on your local device. We do <strong>NOT</strong> collect, transmit, store, or sell your Amazon account credentials, order history, purchase items, billing addresses, or financial records on any external server.</p>
-
-    <h2>2. Chrome Permissions Usage</h2>
-    <ul>
-      <li><strong>activeTab:</strong> Used solely to read order details from the Amazon order history tab you actively trigger the extension on.</li>
-      <li><strong>storage:</strong> Used to locally save your export progress, preferences, and Pro license activation status inside your browser.</li>
-      <li><strong>downloads:</strong> Used to save generated CSV spreadsheets and ZIP invoice archives directly to your computer's Downloads folder.</li>
-      <li><strong>Host Permissions (amazon.com & api.creem.io):</strong> Amazon access is used strictly on-device to parse order cards and printable order summaries. Access to api.creem.io is used solely to validate your Pro license key.</li>
-    </ul>
-
-    <h2>3. Payment & License Verification</h2>
-    <p>Payments are securely processed by our Merchant of Record, Creem.io. If you activate LedgerSnap Pro, only your anonymized License Key is transmitted over HTTPS to verify subscription status. We never see or store your credit card details.</p>
-
-    <h2>4. Contact & Support</h2>
-    <p>If you have any questions regarding privacy or support, please contact us at: <strong>taoyufan0000@gmail.com</strong></p>
-
-    <div class="footer">
-      &copy; 2026 LedgerSnap. All rights reserved. LedgerSnap is an independent productivity tool and is not affiliated with, endorsed by, or sponsored by Amazon.com, Inc.
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#terms">Refund &amp; Terms</a>
+        <a href="#privacy">Privacy Policy</a>
+      </nav>
     </div>
-  </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true">
+              <path d="M12 3.5 5.5 6v5.2c0 4.1 2.7 7.4 6.5 9.3 3.8-1.9 6.5-5.2 6.5-9.3V6L12 3.5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+              <path d="m9.1 12 2 2 3.8-4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Chrome Extension · 100% Local &amp; Private
+          </div>
+
+          <h1 id="hero-title">LedgerSnap — <span class="accent">Amazon Invoice Downloader</span> &amp; Tax Exporter</h1>
+          <p class="hero-lead">Bulk download clean, CPA-ready official A4 PDF invoices (ZIP) and export tax-ready order history spreadsheets (CSV/Excel) for bookkeeping, QuickBooks, and tax preparation.</p>
+
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/ledgersnap-amazon-invoice/ahbmppmcdkonaalfkhbfnhnfikjibblf" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
+                <path d="M12 3.8a8.2 8.2 0 1 0 0 16.4 8.2 8.2 0 0 0 0-16.4Z" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M12 12h7.6M8.6 17.4 4.9 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              Install on Chrome Web Store
+            </a>
+            <a class="btn btn-secondary" href="#pricing">View Pricing</a>
+          </div>
+
+          <ul class="hero-trust" aria-label="Highlights">
+            <li>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
+                <path d="m5 12.5 4.2 4.2L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Local browser processing
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
+                <path d="m5 12.5 4.2 4.2L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              No Amazon credentials stored
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
+                <path d="m5 12.5 4.2 4.2L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Ready for tax season
+            </li>
+          </ul>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="preview-shell">
+            <div class="preview-bar">
+              <span class="preview-dots"><span></span><span></span><span></span></span>
+              <span class="preview-title">LedgerSnap Export</span>
+            </div>
+            <div class="preview-body">
+              <div class="preview-status">
+                <div class="preview-status-copy">
+                  <span class="preview-check">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
+                      <path d="m5.5 12.4 4.1 4.1L18.8 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                  <span>
+                    <strong>Export complete</strong>
+                    <small>8 orders captured · 5 paid orders exported</small>
+                  </span>
+                </div>
+                <span class="preview-pill">Ready</span>
+              </div>
+
+              <div class="preview-files">
+                <div class="preview-file">
+                  <span class="preview-file-icon">ZIP</span>
+                  <span class="preview-file-copy">
+                    <strong>Amazon_Tax_Invoices_2026.zip</strong>
+                    <small>5 clean A4 PDF invoices</small>
+                  </span>
+                  <span class="preview-ready">Ready</span>
+                </div>
+                <div class="preview-file">
+                  <span class="preview-file-icon is-csv">CSV</span>
+                  <span class="preview-file-copy">
+                    <strong>LedgerSnap_Amazon_Orders_2026.csv</strong>
+                    <small>Tax-ready columns · UTF-8 with BOM</small>
+                  </span>
+                  <span class="preview-ready">Ready</span>
+                </div>
+              </div>
+
+              <div class="preview-table">
+                <div class="preview-table-head">
+                  <span>Date</span>
+                  <span>Order</span>
+                  <span style="text-align:right;">Amount</span>
+                </div>
+                <div class="preview-table-row">
+                  <span>2026-01-05</span>
+                  <span>111-0000001-0000001</span>
+                  <span>$12.30</span>
+                </div>
+                <div class="preview-table-row">
+                  <span>2026-01-04</span>
+                  <span>111-0000002-0000002</span>
+                  <span>$45.00</span>
+                </div>
+                <div class="preview-table-row">
+                  <span>2026-01-03</span>
+                  <span>111-0000003-0000003</span>
+                  <span class="is-muted">$0.00 skipped</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section section-soft" id="features" aria-labelledby="features-title">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Features</div>
+          <h2 id="features-title">Everything you need for stress-free tax season</h2>
+          <p>Turn your Amazon order history into organized, filing-ready records without spreadsheets, copy-paste, or cloud uploads.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" aria-hidden="true">
+                <path d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8L14 3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                <path d="M14 3.8V8h4.2" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                <path d="M8.7 17.8v-3.6M12 17.8v-6M15.3 17.8v-2.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <h3>Bulk A4 PDF Invoices (ZIP)</h3>
+            <p>Automatically scans your Amazon Orders and Digital Orders, generating clean, standardized A4 PDF receipts renamed by date and order ID in a single ZIP archive.</p>
+          </article>
+
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" aria-hidden="true">
+                <path d="M4.5 6.5h15v11h-15v-11Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                <path d="M4.5 10.2h15M9.2 6.5v11M14.8 10.2v7.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <h3>Tax-Ready CSV &amp; Excel Export</h3>
+            <p>Exports clean, structured financial spreadsheets ready for QuickBooks, Xero, or your CPA with zero manual data entry.</p>
+          </article>
+
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" aria-hidden="true">
+                <path d="M12 3.5 5.2 6.2v5.3c0 4.1 2.7 7.4 6.8 9 4.1-1.6 6.8-4.9 6.8-9V6.2L12 3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                <path d="M9 12h6M12 9v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <h3>100% Local &amp; Zero Data Collection</h3>
+            <p>All parsing, PDF rendering, and ZIP packaging happen locally inside your Chrome browser. Your Amazon credentials and order history never touch any external server.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing -->
+    <section class="section" id="pricing" aria-labelledby="pricing-title">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Pricing</div>
+          <h2 id="pricing-title">Simple, transparent pricing</h2>
+          <p>Start free in your browser. Upgrade to Pro when you are ready for unlimited exports and priority support.</p>
+        </div>
+
+        <div class="pricing-grid">
+          <article class="pricing-card">
+            <h3 class="plan-name">Free Trial</h3>
+            <div class="plan-price">
+              <strong>$0</strong>
+            </div>
+            <p class="plan-desc">Try before you buy. Export up to 3 PDF invoices &amp; CSV rows for free, 100% local processing, no credit card required.</p>
+            <ul class="plan-features">
+              <li><span class="check-mark" aria-hidden="true">✓</span><span>Up to 3 PDF invoices included</span></li>
+              <li><span class="check-mark" aria-hidden="true">✓</span><span>CSV export included</span></li>
+              <li><span class="check-mark" aria-hidden="true">✓</span><span>100% local processing</span></li>
+              <li><span class="check-mark" aria-hidden="true">✓</span><span>No credit card required</span></li>
+            </ul>
+            <a class="btn btn-secondary btn-block" href="https://chromewebstore.google.com/detail/ledgersnap-amazon-invoice/ahbmppmcdkonaalfkhbfnhnfikjibblf" target="_blank" rel="noopener noreferrer">Install Free Extension</a>
+          </article>
+
+          <article class="pricing-card">
+            <h3 class="plan-name">Pro Monthly</h3>
+            <div class="plan-price">
+              <strong>$14.90</strong>
+              <span>/ month</span>
+            </div>
+            <p class="plan-desc">Flexible Pro access for ongoing bookkeeping and unlimited bulk downloads throughout the year.</p>
+            <ul class="plan-features">
+              <li><span class="check-mark" aria-hidden="true">✓</span><span>Unlimited bulk PDF invoice exports (ZIP)</span></li>
+              <li><span class="check-mark" aria-hidden="true">✓</span><span>Unlimited tax-ready CSV exports</span></li>
+              <li><span class="check-mark" aria-hidden="true">✓</span><span>Priority email support</span></li>
+              <li><span class="check-mark" aria-hidden="true">✓</span><span>Cancel anytime</span></li>
+            </ul>
+            <!-- CREEM_CHECKOUT_URL (monthly): replace the href below if your Creem checkout URL changes. -->
+            <a class="btn btn-primary btn-block" href="https://www.creem.io/payment/prod_2Z26w9zrKfsWKvXyN406ql" target="_blank" rel="noopener noreferrer">Get Pro License</a>
+          </article>
+
+          <article class="pricing-card is-featured">
+            <span class="plan-badge">Best Value · Save 67%</span>
+            <h3 class="plan-name">Pro Yearly</h3>
+            <div class="plan-price">
+              <strong>$59.00</strong>
+              <span>/ year</span>
+            </div>
+            <p class="plan-desc">The best value for tax season and year-round record keeping, with instant License Key delivery.</p>
+            <ul class="plan-features">
+              <li><span class="check-mark" aria-hidden="true">✓</span><span>All Pro features included</span></li>
+              <li><span class="check-mark" aria-hidden="true">✓</span><span>Unlimited exports for the entire tax year</span></li>
+              <li><span class="check-mark" aria-hidden="true">✓</span><span>Priority support</span></li>
+              <li><span class="check-mark" aria-hidden="true">✓</span><span>Instant License Key delivery via Creem</span></li>
+            </ul>
+            <!-- CREEM_CHECKOUT_URL (yearly): replace the href below if your Creem checkout URL changes. -->
+            <a class="btn btn-primary btn-block" href="https://www.creem.io/payment/prod_2Ftfu0ml0D0HsGGfDdnlGD" target="_blank" rel="noopener noreferrer">Get Pro License</a>
+          </article>
+        </div>
+
+        <p class="pricing-note">All prices are in USD. Payments are securely processed by Creem.io. A 14-day money-back guarantee applies — see our Refund Policy below.</p>
+      </div>
+    </section>
+
+    <!-- Legal & Policies -->
+    <section class="legal-section section-soft" aria-labelledby="legal-title">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Legal &amp; Compliance</div>
+          <h2 id="legal-title">Terms, refunds &amp; privacy</h2>
+          <p>Clear, plain-English policies for using LedgerSnap and purchasing a Pro License Key.</p>
+        </div>
+
+        <div class="legal-grid">
+          <article class="legal-card" id="terms" aria-labelledby="terms-title">
+            <div class="legal-kicker">Legal</div>
+            <h2 id="terms-title">Terms of Service</h2>
+            <p>By installing, accessing, or purchasing LedgerSnap, you agree to the terms below. If you do not agree, please do not use the software.</p>
+            <ul>
+              <li><strong>As-Is Software:</strong> LedgerSnap is provided on an “as-is” and “as-available” basis, without warranties of any kind, express or implied. You are responsible for reviewing exported records before filing taxes or submitting financial documents.</li>
+              <li><strong>License Grant:</strong> A Pro License Key is a paid, non-exclusive license — not a sale of the software. Your License Key is for personal use by the purchasing individual or a single business entity only and may not be shared or resold.</li>
+              <li><strong>Restrictions:</strong> You may not reverse engineer, decompile, disassemble, redistribute, resell, sublicense, or transfer the software or your License Key without prior written permission.</li>
+              <li><strong>Limitation of Liability:</strong> To the maximum extent permitted by law, LedgerSnap and its owner are not liable for indirect, incidental, or consequential damages, or for any losses arising from your use of the software.</li>
+            </ul>
+            <p>LedgerSnap is an independent productivity tool and is not affiliated with, endorsed by, or sponsored by Amazon.com, Inc.</p>
+          </article>
+
+          <article class="legal-card" id="refund" aria-labelledby="refund-title">
+            <div class="legal-kicker">Billing</div>
+            <h2 id="refund-title">Refund Policy</h2>
+            <p class="refund-highlight">We offer a 14-day money-back guarantee. If LedgerSnap fails to export your Amazon orders as described and our support team cannot resolve the issue, contact us within 14 days of purchase for a full refund.</p>
+            <p>To request a refund, email us at <strong><a href="mailto:taoyufan0000@gmail.com">taoyufan0000@gmail.com</a></strong> with your order confirmation or License Key. Refunds are issued to the original payment method through our Merchant of Record, Creem.io.</p>
+            <p>If you need help getting started, contact support first — most export or activation questions can be resolved quickly by email.</p>
+          </article>
+        </div>
+
+        <article class="legal-card privacy-card" id="privacy" aria-labelledby="privacy-title">
+          <div class="legal-kicker">Your Privacy</div>
+          <h2 id="privacy-title">Privacy Policy</h2>
+          <p><strong>Effective Date:</strong> December 21, 2026</p>
+
+          <h3>1. Local-First Data Processing (Zero Data Collection)</h3>
+          <p>LedgerSnap operates 100% locally within your Chrome browser. When you export order history or generate PDF invoices, all web page parsing, CSV formatting, PDF rendering, and ZIP archiving occur exclusively on your local device. We do <strong>NOT</strong> collect, transmit, store, or sell your Amazon account credentials, order history, purchase items, billing addresses, or financial records on any external server.</p>
+
+          <h3>2. Chrome Permissions Usage</h3>
+          <ul>
+            <li><strong>activeTab:</strong> Used solely to read order details from the Amazon order history tab you actively trigger the extension on.</li>
+            <li><strong>storage:</strong> Used to locally save your export progress, preferences, and Pro license activation status inside your browser.</li>
+            <li><strong>downloads:</strong> Used to save generated CSV spreadsheets and ZIP invoice archives directly to your computer's Downloads folder.</li>
+            <li><strong>Host Permissions (amazon.com &amp; api.creem.io):</strong> Amazon access is used strictly on-device to parse order cards and printable order summaries. Access to api.creem.io is used solely to validate your Pro license key.</li>
+          </ul>
+
+          <h3>3. Payment &amp; License Verification via Creem.io</h3>
+          <p>Payments are securely processed by our Merchant of Record, Creem.io. If you activate LedgerSnap Pro, only your anonymized License Key is transmitted over HTTPS to verify subscription status. We never see or store your credit card details.</p>
+
+          <h3>4. Contact &amp; Support</h3>
+          <p>If you have any questions regarding privacy or support, please contact us at: <strong><a href="mailto:taoyufan0000@gmail.com">taoyufan0000@gmail.com</a></strong></p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
+            <path d="M7 4.5h10a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 18V6A1.5 1.5 0 0 1 7 4.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M9 8.2h6M9 12h6M9 15.8h3.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span>LedgerSnap</span>
+      </div>
+      <p class="footer-disclaimer">&copy; 2026 LedgerSnap. All rights reserved. LedgerSnap is an independent productivity tool and is not affiliated with, endorsed by, or sponsored by Amazon.com, Inc.</p>
+      <p class="footer-contact">Contact: <a href="mailto:taoyufan0000@gmail.com">taoyufan0000@gmail.com</a></p>
+    </div>
+  </footer>
 </body>
 </html>
